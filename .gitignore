@@ -1,0 +1,10 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Downloaded pre-trained models & vendor WASM (recreated via setup_models.py)
+app/models/
+app/static/vendor/

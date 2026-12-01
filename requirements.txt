@@ -1,0 +1,28 @@
+# Web server & API
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+websockets>=13.0
+python-multipart>=0.0.9
+
+# Hand tracking & computer vision
+mediapipe>=0.10.14
+opencv-python-headless>=4.10.0
+numpy>=1.26.0,<2.3.0
+pillow>=10.4.0
+
+# Pre-trained sign language & offline translation runtimes
+torch>=2.3.0
+torchvision>=0.18.0
+scikit-learn>=1.5.0
+huggingface_hub>=0.25.0
+transformers>=4.44.0
+sentencepiece>=0.2.0
+
+# Free online translation & Text-to-Speech
+deep-translator>=1.11.4
+edge-tts>=6.1.12
+gTTS>=2.5.1
+
+# Testing
+pytest>=8.3.0
+httpx>=0.27.0

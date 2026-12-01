@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sbGrad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#14b8a6" />
+    </linearGradient>
+    <linearGradient id="sbWave" x1="38" y1="12" x2="54" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sbGrad)" />
+  <!-- Stylized open signing hand -->
+  <path
+    d="M21 35V22.5a2.2 2.2 0 1 1 4.4 0V31m0-11.5a2.2 2.2 0 1 1 4.4 0V31m0-10a2.2 2.2 0 1 1 4.4 0v10.5m0-7.5a2.2 2.2 0 1 1 4.4 0v12.8c0 6.8-4.7 11.7-11.1 11.7-4.5 0-7.9-2.2-10-6.2l-3.4-6.4a2.3 2.3 0 0 1 4-2.3l2.9 3.6V35Z"
+    stroke="#ffffff"
+    stroke-width="2.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Speech sound waves bridging hand to voice -->
+  <path d="M43.5 19.5a8.5 8.5 0 0 1 0 12" stroke="url(#sbWave)" stroke-width="2.8" stroke-linecap="round" />
+  <path d="M48.5 15a14.5 14.5 0 0 1 0 21" stroke="url(#sbWave)" stroke-width="2.8" stroke-linecap="round" opacity="0.9" />
+</svg>

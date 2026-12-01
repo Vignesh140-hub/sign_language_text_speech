@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignBridge — Sign Language to Text &amp; Speech</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/logo.svg" alt="SignBridge logo" class="brand-logo" width="44" height="44" />
+      <div>
+        <div class="brand-title-row">
+          <h1 class="brand-title">SignBridge</h1>
+          <span class="brand-tag">ISL &amp; ASL Studio</span>
+        </div>
+        <p class="brand-sub">Real-Time Hand Sign to Text &amp; Voice</p>
+      </div>
+    </div>
+
+    <nav class="mode-switcher" aria-label="Sign Language Mode">
+      <button type="button" class="mode-btn" data-mode="isl">ISL</button>
+      <button type="button" class="mode-btn" data-mode="asl">ASL</button>
+      <button type="button" class="mode-btn" data-mode="universal">Universal</button>
+      <button type="button" class="mode-btn" data-mode="auto">Auto (Beta)</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button type="button" id="openTrainBtn" class="icon-btn" title="Calibrate or train your own signs">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+        <span>Train / Calibrate</span>
+      </button>
+      <button type="button" id="contrastBtn" class="icon-btn" aria-pressed="false" title="Toggle High Contrast">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+        </svg>
+        <span>High Contrast</span>
+      </button>
+      <button type="button" id="modelStatusBtn" class="status-pill" title="View loaded models">
+        <span class="dot" id="serverDot"></span>
+        <span id="serverStatusText">Connecting…</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Camera & MediaPipe Hand Tracking -->
+    <section class="card camera-card" aria-label="Camera and Hand Tracking">
+      <div class="card-section-head">
+        <span class="field-label">Live Camera &amp; Hand Tracking</span>
+        <span class="pill-hint">MediaPipe 21-Point Skeleton</span>
+      </div>
+
+      <div class="camera-stage" id="cameraStage">
+        <video id="webcam" class="mirrored" autoplay playsinline muted></video>
+        <canvas id="overlay" class="mirrored"></canvas>
+
+        <!-- Empty-state visual when camera is off -->
+        <div class="camera-empty" id="cameraEmptyState">
+          <div class="empty-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 27V16.5a2 2 0 1 1 4 0V24m0-9.5a2 2 0 1 1 4 0V24m0-8.5a2 2 0 1 1 4 0V24m0-6.5a2 2 0 1 1 4 0v10.2c0 6-4.2 10.3-9.8 10.3-4 0-7-1.9-8.8-5.4l-2.9-5.5a2 2 0 0 1 3.5-2l2.5 3.1V27Z" />
+            </svg>
+          </div>
+          <p class="empty-title">Camera is off</p>
+          <p class="empty-sub">Click <strong>Start Camera</strong> below to track your hands in real time.</p>
+        </div>
+
+        <!-- Subtle viewfinder corner guides -->
+        <div class="viewfinder-corners" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="stage-overlay-top">
+          <span class="hand-badge" id="handBadge">Camera Off</span>
+          <span class="hand-badge mode-tag" id="activeModeBadge">Select Sign Language</span>
+        </div>
+
+        <div class="stage-overlay-bottom" aria-live="polite">
+          <div class="live-sign-row">
+            <div class="hold-ring-wrap" aria-hidden="true">
+              <svg class="hold-ring" viewBox="0 0 36 36">
+                <circle class="hold-ring-bg" cx="18" cy="18" r="15" />
+                <circle class="hold-ring-fg" id="holdRingFg" cx="18" cy="18" r="15" />
+              </svg>
+            </div>
+            <div class="live-sign-text">
+              <span class="live-sign-label" id="liveSignLabel">Waiting for hands…</span>
+              <span class="live-sign-meta" id="liveSignMeta">Hold steady to add word</span>
+            </div>
+          </div>
+          <div class="hold-track" aria-hidden="true">
+            <div class="hold-fill" id="holdFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="camera-controls">
+        <div class="btn-group">
+          <button type="button" id="cameraToggleBtn" class="btn-primary icon-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m16 13 5.2 3.1a1 1 0 0 0 1.5-.9V8.8a1 1 0 0 0-1.5-.9L16 11v2Z" />
+              <rect x="2" y="6" width="14" height="12" rx="3" />
+            </svg>
+            <span id="cameraToggleLabel">Start Camera</span>
+          </button>
+          <button type="button" id="mirrorToggleBtn" class="icon-btn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v18" /><path d="m8 7-5 5 5 5V7Z" /><path d="m16 7 5 5-5 5V7Z" />
+            </svg>
+            <span id="mirrorToggleLabel">Mirror: On</span>
+          </button>
+        </div>
+        <button type="button" id="openOnboardingBtn" class="icon-btn">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8" /><path d="M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
+          </svg>
+          <span>Change Sign Language</span>
+        </button>
+      </div>
+      <p class="helper-note" id="modeHelperText">
+        Hold a sign steadily for ~0.8s until the ring completes to add it to your sentence.
+      </p>
+    </section>
+
+    <!-- Right Column: Output Language, Transcript & Speech -->
+    <section class="card output-card" aria-label="Text and Speech Output">
+      <div class="output-header">
+        <span class="field-label" style="margin:0;">Text &amp; Speech Output</span>
+        <div class="btn-group">
+          <button type="button" id="showScreenBtn" class="icon-btn btn-soft" title="Show translated text fullscreen to someone nearby">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+            <span>Show Screen</span>
+          </button>
+          <button type="button" id="fontDownBtn" aria-label="Decrease text size">A-</button>
+          <button type="button" id="fontUpBtn" aria-label="Increase text size">A+</button>
+        </div>
+      </div>
+
+      <div class="lang-row">
+        <div class="field-group">
+          <label class="field-label" for="languageSelect">Preferred Output Language (22 Indian Languages + EN)</label>
+          <select id="languageSelect"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="translateModeSelect">Translation</label>
+          <select id="translateModeSelect" title="Choose online or offline translation">
+            <option value="auto">Auto (Online + Offline)</option>
+            <option value="online">Online (Fast)</option>
+            <option value="offline">Offline (NLLB-200)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="transcript-box" aria-live="polite">
+        <p class="translated-text translated-placeholder" id="translatedOutput">
+          Your signed words will appear here…
+        </p>
+
+        <div class="source-subtext">
+          <span id="englishTranscript">Signed (EN): —</span>
+          <span class="badge" id="ttsSupportBadge">Speech Ready</span>
+        </div>
+      </div>
+
+      <div class="speech-bar">
+        <button type="button" id="speakBtn" class="btn-primary speak-btn">
+          <span class="wave" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="speakBtnLabel">Speak Aloud</span>
+        </button>
+
+        <label class="toggle-chip">
+          <input type="checkbox" id="autoSpeakToggle" />
+          Auto-Speak
+        </label>
+      </div>
+
+      <div class="edit-bar">
+        <button type="button" id="spaceBtn" class="icon-btn">
+          <span>Space</span>
+        </button>
+        <button type="button" id="backspaceBtn" class="icon-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z" /><path d="m18 9-6 6M12 9l6 6" />
+          </svg>
+          <span>Backspace</span>
+        </button>
+        <button type="button" id="copyBtn" class="icon-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+          <span id="copyBtnLabel">Copy Text</span>
+        </button>
+        <button type="button" id="clearBtn" class="btn-danger icon-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+          </svg>
+          <span>Clear</span>
+        </button>
+      </div>
+
+      <div class="quick-phrases">
+        <span class="field-label">Quick Phrases (One-Tap Communication)</span>
+        <div class="phrase-grid" id="quickPhraseGrid">
+          <button type="button" class="phrase-chip" data-phrase="Hello">Hello</button>
+          <button type="button" class="phrase-chip" data-phrase="Thank you">Thank you</button>
+          <button type="button" class="phrase-chip" data-phrase="Yes">Yes</button>
+          <button type="button" class="phrase-chip" data-phrase="No">No</button>
+          <button type="button" class="phrase-chip" data-phrase="Please wait">Please wait</button>
+          <button type="button" class="phrase-chip phrase-urgent" data-phrase="I need help">I need help</button>
+          <button type="button" class="phrase-chip" data-phrase="Water">Water</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- First-visit Sign Language Picker Modal -->
+  <div class="modal-backdrop" id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-brand-head">
+        <img src="/static/logo.svg" alt="" width="48" height="48" class="brand-logo" />
+        <div>
+          <h2 class="modal-title" id="modalTitle">Which sign language are you using?</h2>
+          <p class="modal-subtitle" style="margin:0;">
+            Pick your sign language for the best accuracy, or start with Auto-Detect.
+          </p>
+        </div>
+      </div>
+      <div class="choice-grid" style="margin-top:1.15rem;">
+        <button type="button" class="choice-card" data-pick-mode="isl">
+          <span class="choice-badge">India</span>
+          <strong>ISL — Indian Sign Language</strong>
+          <span>Pre-trained ISL model + 1-hand &amp; 2-hand calibration.</span>
+        </button>
+        <button type="button" class="choice-card" data-pick-mode="asl">
+          <span class="choice-badge">International</span>
+          <strong>ASL — American Sign Language</strong>
+          <span>Geometric landmark model (A–Z) + common conversational words.</span>
+        </button>
+        <button type="button" class="choice-card" data-pick-mode="universal">
+          <span class="choice-badge">Quick</span>
+          <strong>Universal Quick Gestures</strong>
+          <span>Google MediaPipe gestures (Yes, No, Hello, Wait, Peace, I Love You).</span>
+        </button>
+        <button type="button" class="choice-card" data-pick-mode="auto">
+          <span class="choice-badge">Smart</span>
+          <strong>Auto-Detect (Beta)</strong>
+          <span>Scores ISL, ASL &amp; Universal models automatically.</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Counter-Display Card Modal -->
+  <div class="modal-backdrop show-screen-backdrop" id="showScreenModal" role="dialog" aria-modal="true" aria-labelledby="showScreenText" hidden>
+    <div class="show-screen-card">
+      <div class="show-screen-top">
+        <div class="brand">
+          <img src="/static/logo.svg" alt="" width="34" height="34" class="brand-logo" />
+          <span class="field-label" style="margin:0;">SignBridge Display Card</span>
+        </div>
+        <div class="btn-group">
+          <button type="button" id="showScreenSpeakBtn" class="btn-primary icon-btn">
+            <span>Speak Aloud</span>
+          </button>
+          <button type="button" id="closeShowScreenBtn">Close</button>
+        </div>
+      </div>
+      <div class="show-screen-body">
+        <p class="show-screen-main" id="showScreenText">Your signed words will appear here…</p>
+        <p class="show-screen-sub" id="showScreenSub">Signed (EN): —</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Train / Calibrate Signs Modal -->
+  <div class="modal-backdrop" id="trainModal" role="dialog" aria-modal="true" aria-labelledby="trainModalTitle" hidden>
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+        <h2 class="modal-title" id="trainModalTitle">Train / Calibrate Signs</h2>
+        <button type="button" id="closeTrainModalBtn">Close</button>
+      </div>
+      <p class="modal-subtitle">
+        Record 25 frames (~1.5s) of your own hands for any 1-hand or 2-hand sign. Your trained signs take priority over the default models.
+      </p>
+
+      <div class="train-form">
+        <div class="field-group">
+          <label class="field-label" for="trainModeSelect">Sign Language</label>
+          <select id="trainModeSelect">
+            <option value="isl">ISL — Indian Sign Language</option>
+            <option value="asl">ASL — American Sign Language</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="trainLabelInput">Sign / Word Label</label>
+          <input type="text" id="trainLabelInput" class="text-input" placeholder="e.g. A, B, Hello, Water, Help" maxlength="40" />
+        </div>
+      </div>
+
+      <div class="phrase-grid" style="margin-top:0.65rem;">
+        <button type="button" class="phrase-chip train-preset" data-train-label="Hello">Hello</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="Thank You">Thank You</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="Yes">Yes</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="No">No</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="Help">Help</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="Water">Water</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="A">A</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="B">B</button>
+        <button type="button" class="phrase-chip train-preset" data-train-label="C">C</button>
+      </div>
+
+      <div class="train-actions">
+        <button type="button" id="recordTrainBtn" class="btn-primary" style="flex:1;">
+          Record 25 Frames &amp; Train
+        </button>
+        <button type="button" id="resetCustomBtn" class="btn-danger">Reset All</button>
+      </div>
+
+      <div class="hold-track" style="background:var(--surface-alt); margin-top:0.75rem; height:10px;">
+        <div class="hold-fill" id="trainProgressFill" style="background:var(--primary);"></div>
+      </div>
+      <p class="helper-note" id="trainStatusMsg">Ready. Make sure your camera is on and show your sign clearly.</p>
+
+      <div class="trained-list-wrap">
+        <span class="field-label">Your Trained Signs</span>
+        <div id="trainedSignsList" class="trained-signs-list">No custom signs trained yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model / System Info Modal -->
+  <div class="modal-backdrop" id="statusModal" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle" hidden>
+    <div class="modal-card">
+      <h2 class="modal-title" id="statusModalTitle">Models &amp; Runtime Status</h2>
+      <p class="modal-subtitle" id="statusModalBody">Checking backend…</p>
+      <div style="display:flex; justify-content:flex-end; margin-top:1rem;">
+        <button type="button" id="closeStatusModalBtn" class="btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
